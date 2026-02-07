@@ -1,0 +1,41 @@
+from mpi4py import MPI
+
+# Initialize the communicator
+comm = MPI.COMM_WORLD
+rank = comm.Get_rank()  # The ID of the current process
+size = comm.Get_size()  # Total number of processes
+
+if rank == 0:
+    # --- MASTER PROCESS ---
+    print(f"Master (Rank 0) is ready to receive data from {size - 1} workers...\n")
+    
+    for i in range(1, size):
+        # Receive the dictionary object from each worker
+        data = comm.recv(source=i)
+        
+        print(f"[MASTER] Received from Worker {data['rank']}:")
+        print(f"    - Task: Processing Data Chunk #{data['chunk_id']}")
+        print(f"    - Result: Sum is {data['result']}\n")
+        
+    print("Master: All tasks collected. Shutting down.")
+
+else:
+    # --- WORKER PROCESSES ---
+    # 1. Define the assigned task (data chunk number)
+    chunk_id = rank + 100 
+    
+    # 2. Perform a simple computation (Sum of numbers in a range)
+    # Example: Worker 1 sums 0-9, Worker 2 sums 10-19, etc.
+    start_num = rank * 10
+    end_num = (rank + 1) * 10
+    computation_result = sum(range(start_num, end_num))
+    
+    # 3. Create a message containing rank, chunk ID, and the result
+    message = {
+        'rank': rank,
+        'chunk_id': chunk_id,
+        'result': computation_result
+    }
+    
+    # 4. Send the result back to the master (rank 0)
+    comm.send(message, dest=0)
